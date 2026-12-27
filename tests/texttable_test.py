@@ -659,6 +659,22 @@ a,b, c, d  # Trim comment
         ' col1  col2 \n',
         t.FormattedTable(display_header=False))
 
+  def testFormattedTableSelectedColumns(self):
+    t = texttable.TextTable()
+    t.header = ('a', 'b', 'c')
+    t.Append(('1', 'longvalue', '3'))
+    columns = ['c', 'missing', 'a', 'c']
+    self.assertEqual(
+        ' a  c \n'
+        '======\n'
+        ' 1  3 \n',
+        t.FormattedTable(width=6, columns=columns))
+
+    columns[:] = ['b']
+    self.assertEqual(
+        ' longvalue \n',
+        t.FormattedTable(columns=columns, display_header=False))
+
   def testFormattedTable(self):
     # Basic table has a single whitespace on each side of the max cell width.
     t = self.BasicTable()
