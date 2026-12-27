@@ -223,38 +223,8 @@ def LineWrap(text, omit_sgr=False):
     omit_sgr: Bool, to omit counting ANSI/SGR sequences in the length.
 
   Returns:
-    Text with additional line wraps inserted for lines grater than the width.
+    Text with additional line wraps inserted for lines greater than the width.
   """
-
-  def _SplitWithSgr(text_line, width):
-    """Tokenise the line so that the sgr sequences can be omitted."""
-    token_list = sgr_re.split(text_line)
-    text_line_list = []
-    line_length = 0
-    for index, token in enumerate(token_list):
-      # Skip null tokens.
-      if not token:
-        continue
-
-      if sgr_re.match(token):
-        # Add sgr escape sequences without splitting or counting length.
-        text_line_list.append(token)
-        text_line = ''.join(token_list[index + 1 :])
-      else:
-        if line_length + len(token) <= width:
-          # Token fits in line and we count it towards overall length.
-          text_line_list.append(token)
-          line_length += len(token)
-          text_line = ''.join(token_list[index + 1 :])
-        else:
-          # Line splits part way through this token.
-          # So split the token, form a new line and carry the remainder.
-          text_line_list.append(token[: width - line_length])
-          text_line = token[width - line_length :]
-          text_line += ''.join(token_list[index + 1 :])
-          break
-
-    return (''.join(text_line_list), text_line)
 
   # We don't use textwrap library here as it insists on removing
   # trailing/leading whitespace (pre 2.6).
@@ -262,25 +232,25 @@ def LineWrap(text, omit_sgr=False):
   text = str(text)
   text_multiline = []
   for text_line in text.splitlines():
-    if not text_line:
-      # Empty line, just add it.
+    if len(text_line) <= term_width:
       text_multiline.append(text_line)
       continue
 
-    # Is this a line that needs splitting?
-    while (omit_sgr and (len(StripAnsiText(text_line)) > term_width)) or (
-        len(text_line) > term_width
-    ):
-      # If there are no sgr escape characters then do a straight split.
-      if not omit_sgr:
-        text_multiline.append(text_line[:term_width])
-        text_line = text_line[term_width:]
-      else:
-        (multiline_line, text_line) = _SplitWithSgr(text_line, term_width)
-        text_multiline.append(multiline_line)
-    # If we have any text left over then add it.
-    if text_line:
-      text_multiline.append(text_line)
+    start, end = 0, term_width
+    if omit_sgr and '\033' in text_line:
+      for match in sgr_re.finditer(text_line):
+        # A sequence at the boundary still belongs to the preceding line.
+        while end < match.start():
+          text_multiline.append(text_line[start:end])
+          start = end
+          end += term_width
+        # Extend the slice by the zero-width sequence's length.
+        end += match.end() - match.start()
+
+    while start < len(text_line):
+      text_multiline.append(text_line[start:end])
+      start = end
+      end += term_width
   return '\n'.join(text_multiline)
 
 
