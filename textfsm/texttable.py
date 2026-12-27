@@ -280,6 +280,29 @@ class Row(dict):
     if not 0 <= row_index < len(self):
       raise IndexError('Index "%s" is out of bounds.' % row_index)
 
+    # For distinct, indexed string keys, insert once instead of rebuilding
+    # the index after each cell. Callers can retain or edit both lists.
+    if (
+        type(self) is Row
+        and type(row_index) is int
+        and type(key) is str
+        and type(self._values) is list
+        and len(self._keys) == len(self._values)
+        and all(
+            type(k) is str and self._index.get(k) == i
+            for i, k in enumerate(self._keys)
+        )
+        and key not in self._index
+    ):
+      keys = self._keys.copy()
+      values = self._values.copy()
+      keys.insert(row_index, key)
+      values.insert(row_index, value)
+      self._keys = keys
+      self._values = values
+      self._BuildIndex()
+      return
+
     new_row = Row()
     for idx in self.header:
       if self.index(idx) == row_index:

@@ -4,3 +4,8 @@
 /build/
 
 /*.egg-info
+
+# Local workspace files
+AGENTS.md
+.[Cc]odex/
+settings.local.json
