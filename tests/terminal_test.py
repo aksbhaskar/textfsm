@@ -105,6 +105,20 @@ class TerminalTest(unittest.TestCase):
              '\033[0m')
     self.assertEqual(text1, text2)
 
+  def testLineWrapAdjacentSequencesAtBoundary(self):
+    terminal.shutil.get_terminal_size = lambda: (3, 5)
+    colors = terminal.EncloseAnsiText('\033[0m\033[1;34m')
+    reset = '\033[0m'
+    text = 'abc' + colors + 'defghi' + reset + '\n\n' + colors
+    expected = 'abc' + colors + '\ndef\nghi' + reset + '\n\n' + colors
+    self.assertEqual(expected, terminal.LineWrap(text, omit_sgr=True))
+
+  def testLineWrapPreservesSpacesAndIncompleteSequences(self):
+    terminal.shutil.get_terminal_size = lambda: (2, 5)
+    text = ' a  bc \033[32mdef  \033[0m\n\033[3'
+    expected = ' a\n  \nbc\n \033[32md\nef\n  \033[0m\n\033[\n3'
+    self.assertEqual(expected, terminal.LineWrap(text, omit_sgr=True))
+
 
 class FakeTerminal(object):
 
