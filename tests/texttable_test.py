@@ -157,6 +157,44 @@ class UnitTestRow(unittest.TestCase):
     self.assertRaises(IndexError, self.row.Insert, 'grey', 'gray', 6)
     self.assertRaises(IndexError, self.row.Insert, 'grey', 'gray', -7)
 
+  def testInsertReplacesListsAndPreservesCellReferences(self):
+    old_header = self.row.header
+    old_values = self.row.values
+    old_cell = ['one']
+    new_cell = ['new']
+    self.row['a'] = old_cell
+    self.row.Insert('extra', new_cell, -2)
+    self.assertEqual(['a', 'b', 'c'], old_header)
+    self.assertEqual([old_cell, '2', '3'], old_values)
+    self.assertEqual(['a', 'extra', 'b', 'c'], self.row.header)
+    self.assertIs(old_cell, self.row['a'])
+    self.assertIs(new_cell, self.row['extra'])
+    self.assertEqual('2', self.row['b'])
+
+  def testInsertWithRepeatedKeys(self):
+    self.row.Insert('c', 'new', 0)
+    self.assertEqual([('c', '3'), ('a', '1'), ('b', '2')], self.row.items())
+    self.row.header = ['a', 'a', 'b']
+    self.row.Insert('extra', 'new', 1)
+    self.assertEqual([('a', '1'), ('b', '2')], self.row.items())
+
+  def testInsertAfterHeaderEdit(self):
+    self.row.header.reverse()
+    self.row.Insert('extra', 'new', 1)
+    self.assertEqual(['c', 'extra', 'b', 'a'], self.row.header)
+    self.assertEqual(['3', 'new', '2', '1'], self.row.values)
+
+  def testInsertRespectsCustomLookup(self):
+    class CustomRow(texttable.Row):
+
+      def __getitem__(self, column):
+        return super().__getitem__(column).upper()
+
+    row = CustomRow()
+    row['a'] = 'one'
+    row.Insert('extra', 'new', 0)
+    self.assertEqual(['new', 'ONE'], row.values)
+
 
 class MyRow(texttable.Row):
   pass
