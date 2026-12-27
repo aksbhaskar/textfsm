@@ -1020,6 +1020,16 @@ class TextTable(object):
     newrow.row = self.size + 1
     newrow.table = self
     headers = self._Header()
+    if (
+        self.row_class is Row
+        and type(headers) is Row
+        and all(type(k) is str or type(k) is int for k in headers)
+    ):
+      # Build the index once, keeping the first position of repeated names.
+      newrow.header = dict.fromkeys(headers)
+      newrow.values[:] = [value] * len(newrow)
+      return newrow
+
     for header in headers:
       newrow[header] = value
     return newrow
