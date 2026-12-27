@@ -734,7 +734,7 @@ class TextTable(object):
     # word in the data stream.
     smallest = {}
     # largest == smallest for a column with a single word of data.
-    # Initialise largest and smallest for all columns.
+    # Both width dictionaries contain only the columns selected for display.
     for key in _FilteredCols():
       largest[key] = 0
       smallest[key] = 0
@@ -744,7 +744,7 @@ class TextTable(object):
     # pylint: disable=E1103
     for row in self._table:
       for key, value in row.items():
-        if key not in _FilteredCols():
+        if key not in smallest:
           continue
         # Convert lists into a string.
         if isinstance(value, list):
@@ -852,7 +852,7 @@ class TextTable(object):
     for row in self:
       row_count = 0
       for key, value in row.items():
-        if key not in _FilteredCols():
+        if key not in smallest:
           continue
         # Convert field contents to a string.
         if isinstance(value, list):
