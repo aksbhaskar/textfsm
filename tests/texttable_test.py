@@ -397,6 +397,31 @@ a,b, c, d  # Trim comment
     self.assertRaises(TypeError, t.Append,
                       {'a': '11', 'b': '12', 'd': '13'})
 
+  def testNewRowUsesCurrentHeaderAndSharesDefault(self):
+    t = self.BasicTable()
+    t.header.values[:] = ['z', 'a', 'z']
+    default = []
+    row = t.NewRow(default)
+    self.assertEqual(['z', 'a'], row.header)
+    self.assertIs(row['z'], default)
+    self.assertIs(row['a'], default)
+    self.assertIs(row.table, t)
+    self.assertEqual(3, row.row)
+
+    t.header.values[0] = 'b'
+    self.assertEqual(['b', 'a', 'z'], t.NewRow().header)
+    self.assertEqual(['z', 'a'], row.header)
+
+  def testNewRowKeepsCustomAssignments(self):
+    class CustomRow(texttable.Row):
+
+      def __setitem__(self, key, value):
+        super().__setitem__(key, value.upper())
+
+    t = texttable.TextTable(row_class=CustomRow)
+    t.header = ['a', 'b']
+    self.assertEqual(['NEW', 'NEW'], t.NewRow('new').values)
+
   def testDeleteRow(self):
     t = self.BasicTable()
     self.assertEqual(2, t.size)
